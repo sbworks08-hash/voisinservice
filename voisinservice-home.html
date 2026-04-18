@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VoisinService</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Instrument+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0F0F0D;
+  --surface: #1A1A17;
+  --surface2: #242420;
+  --border: #2E2E28;
+  --text: #F0EDE6;
+  --muted: #7A7870;
+  --accent: #E8692A;
+  --accent2: #5BA67A;
+  --accent3: #D4A843;
+  --tag-bg: rgba(232,105,42,0.12);
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Instrument Sans', sans-serif;
+  font-weight: 400;
+  min-height: 100vh;
+  max-width: 430px;
+  margin: 0 auto;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* GRAIN OVERLAY */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 999;
+  opacity: 0.4;
+}
+
+/* STATUS BAR */
+.status-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 24px 0;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+/* HEADER */
+.header {
+  padding: 20px 24px 0;
+  opacity: 0;
+  animation: fadeDown 0.6s ease 0.1s forwards;
+}
+
+.header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 24px;
+}
+
+.logo {
+  font-family: 'Syne', sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.logo span { color: var(--accent); }
+
+.notif-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  transition: background 0.2s;
+}
+.notif-btn:hover { background: var(--surface2); }
+
+.notif-dot {
+  position: absolute;
+  top: 8px; right: 8px;
+  width: 7px; height: 7px;
+  background: var(--accent);
+  border-radius: 50%;
+  border: 2px solid var(--bg);
+}
+
+/* LOCATION BAR */
+.location-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 16px;
+  cursor: pointer;
+  transition: border-color 0.2s;
+  margin-bottom: 24px;
+}
+.location-bar:hover { border-color: var(--accent); }
+
+.loc-icon { font-size: 16px; }
+.loc-text { flex: 1; }
+.loc-name { font-size: 14px; font-weight: 500; color: var(--text); }
+.loc-radius { font-size: 11px; color: var(--muted); }
+.loc-chevron { color: var(--muted); font-size: 12px; }
+
+/* GREETING */
+.greeting {
+  padding: 0 24px;
+  margin-bottom: 24px;
+  opacity: 0;
+  animation: fadeDown 0.6s ease 0.2s forwards;
+}
+
+.greeting h1 {
+  font-family: 'Syne', sans-serif;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.2;
+  margin-bottom: 6px;
+}
+
+.greeting h1 em {
+  font-style: normal;
+  color: var(--accent);
+}
+
+.greeting p {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* STATS ROW */
+.stats-row {
+  display: flex;
+  gap: 10px;
+  padding: 0 24px;
+  margin-bottom: 28px;
+  opacity: 0;
+  animation: fadeDown 0.6s ease 0.3s forwards;
+}
+
+.stat-chip {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 12px;
+  text-align: center;
+}
+
+.stat-chip-num {
+  font-family: 'Syne', sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--accent);
+  line-height: 1;
+}
+
+.stat-chip-label {
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* SEARCH */
+.search-wrap {
+  padding: 0 24px;
+  margin-bottom: 24px;
+  opacity: 0;
+  animation: fadeDown 0.6s ease 0.35s forwards;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 13px 16px;
+  transition: border-color 0.2s;
+}
+
+.search-box:focus-within { border-color: var(--accent); }
+
+.search-box input {
+  flex: 1;
+  background: none;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-size: 14px;
+  font-family: 'Instrument Sans', sans-serif;
+}
+
+.search-box input::placeholder { color: var(--muted); }
+
+/* CATEGORIES */
+.categories {
+  padding: 0 24px;
+  margin-bottom: 28px;
+  opacity: 0;
+  animation: fadeDown 0.6s ease 0.4s forwards;
+}
+
+.section-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+
+.cats-scroll {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+.cats-scroll::-webkit-scrollbar { display: none; }
+
+.cat-btn {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  min-width: 72px;
+}
+
+.cat-btn:hover, .cat-btn.active {
+  background: var(--tag-bg);
+  border-color: var(--accent);
+}
+
+.cat-emoji { font-size: 22px; }
+.cat-label { font-size: 10px; color: var(--muted); text-align: center; white-space: nowrap; }
+.cat-btn.active .cat-label { color: var(--accent); }
+
+/* SERVICES LIST */
+.services {
+  padding: 0 24px;
+  margin-bottom: 100px;
+  opacity: 0;
+  animation: fadeDown 0.6s ease 0.5s forwards;
+}
+
+.services-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.see-all {
+  font-size: 13px;
+  color: var(--accent);
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.service-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 18px;
+  margin-bottom: 12px;
+  cursor: pointer;
+  transition: all 0.25s;
+  position: relative;
+  overflow: hidden;
+}
+
+.service-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 3px;
+  height: 100%;
+  background: var(--accent);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.service-card:hover {
+  border-color: var(--border);
+  transform: translateY(-2px);
+  background: var(--surface2);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+}
+
+.service-card:hover::before { opacity: 1; }
+
+.card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.online-dot {
+  position: absolute;
+  bottom: 2px; right: 2px;
+  width: 10px; height: 10px;
+  background: var(--accent2);
+  border-radius: 50%;
+  border: 2px solid var(--surface);
+}
+
+.card-info { flex: 1; }
+
+.card-name {
+  font-family: 'Syne', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+
+.card-user {
+  font-size: 12px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.card-price {
+  font-family: 'Syne', sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--accent);
+  text-align: right;
+}
+
+.card-price small {
+  font-family: 'Instrument Sans', sans-serif;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+  display: block;
+}
+
+.card-desc {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.6;
+  margin-bottom: 14px;
+}
+
+.card-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tag {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  background: var(--tag-bg);
+  color: var(--accent);
+}
+
+.tag-green { background: rgba(91,166,122,0.12); color: var(--accent2); }
+.tag-gold  { background: rgba(212,168,67,0.12); color: var(--accent3); }
+
+.stars {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--accent3);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.stars span { color: var(--muted); font-size: 11px; }
+
+/* BOTTOM NAV */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 430px;
+  background: rgba(15,15,13,0.92);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-around;
+  padding: 12px 0 20px;
+  z-index: 100;
+}
+
+.nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  padding: 4px 16px;
+  border-radius: 12px;
+  transition: all 0.2s;
+}
+
+.nav-item .nav-icon { font-size: 22px; }
+.nav-item .nav-label { font-size: 10px; color: var(--muted); }
+.nav-item.active .nav-label { color: var(--accent); }
+.nav-item.active .nav-icon { filter: drop-shadow(0 0 6px var(--accent)); }
+
+/* FAB */
+.fab {
+  position: fixed;
+  bottom: 80px;
+  right: calc(50% - 215px + 16px);
+  width: 52px;
+  height: 52px;
+  background: var(--accent);
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  cursor: pointer;
+  box-shadow: 0 8px 32px rgba(232,105,42,0.4);
+  transition: transform 0.2s, box-shadow 0.2s;
+  z-index: 101;
+}
+.fab:hover {
+  transform: scale(1.08);
+  box-shadow: 0 12px 40px rgba(232,105,42,0.6);
+}
+
+/* TOAST */
+.toast {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-80px);
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 20px;
+  font-size: 13px;
+  color: var(--text);
+  z-index: 200;
+  transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  white-space: nowrap;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+}
+
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* MODAL */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(4px);
+  z-index: 300;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.modal-overlay.show { opacity: 1; pointer-events: all; }
+
+.modal {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%) translateY(100%);
+  width: 100%;
+  max-width: 430px;
+  background: var(--surface);
+  border-radius: 28px 28px 0 0;
+  border: 1px solid var(--border);
+  padding: 28px 24px 40px;
+  z-index: 301;
+  transition: transform 0.4s cubic-bezier(0.34,1.2,0.64,1);
+}
+.modal.show { transform: translateX(-50%) translateY(0); }
+
+.modal-handle {
+  width: 36px; height: 4px;
+  background: var(--border);
+  border-radius: 999px;
+  margin: 0 auto 24px;
+}
+
+.modal-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  margin-bottom: 20px;
+}
+
+.modal-info { margin-bottom: 14px; }
+.modal-info-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+.modal-info-val { font-size: 15px; color: var(--text); }
+
+.modal-btn {
+  width: 100%;
+  padding: 16px;
+  background: var(--accent);
+  color: white;
+  border: none;
+  border-radius: 16px;
+  font-family: 'Syne', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  margin-top: 24px;
+  transition: opacity 0.2s;
+}
+.modal-btn:hover { opacity: 0.9; }
+
+@keyframes fadeDown {
+  from { opacity: 0; transform: translateY(-16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* FILTER ACTIVE */
+.filter-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px 4px 10px;
+  background: var(--tag-bg);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--accent);
+  font-weight: 500;
+  margin-bottom: 16px;
+  cursor: pointer;
+}
+</style>
+</head>
+<body>
+
+<!-- STATUS BAR -->
+<div class="status-bar">
+  <span>9:41</span>
+  <span>📶 ●●●</span>
+</div>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-top">
+    <div class="logo">Voisin<span>Service</span></div>
+    <div class="notif-btn" onclick="showToast('📬 2 nouvelles demandes reçues !')">
+      🔔
+      <div class="notif-dot"></div>
+    </div>
+  </div>
+
+  <div class="location-bar" onclick="showToast('📍 Paris 11e · Rayon 800m')">
+    <span class="loc-icon">📍</span>
+    <div class="loc-text">
+      <div class="loc-name">Paris 11e — Bastille</div>
+      <div class="loc-radius">Rayon actif : 800m · 12 voisins en ligne</div>
+    </div>
+    <span class="loc-chevron">▾</span>
+  </div>
+</div>
+
+<!-- GREETING -->
+<div class="greeting">
+  <h1>Bonjour,<br><em>que cherches-tu ?</em></h1>
+  <p>Services disponibles près de chez toi maintenant</p>
+</div>
+
+<!-- STATS -->
+<div class="stats-row">
+  <div class="stat-chip">
+    <div class="stat-chip-num">24</div>
+    <div class="stat-chip-label">Services dispo</div>
+  </div>
+  <div class="stat-chip">
+    <div class="stat-chip-num">12</div>
+    <div class="stat-chip-label">Voisins actifs</div>
+  </div>
+  <div class="stat-chip">
+    <div class="stat-chip-num">4.8★</div>
+    <div class="stat-chip-label">Note moy.</div>
+  </div>
+</div>
+
+<!-- SEARCH -->
+<div class="search-wrap">
+  <div class="search-box">
+    <span>🔍</span>
+    <input type="text" placeholder="Rechercher un service..." oninput="filterCards(this.value)" />
+  </div>
+</div>
+
+<!-- CATEGORIES -->
+<div class="categories">
+  <div class="section-title">Catégories</div>
+  <div class="cats-scroll">
+    <div class="cat-btn active" onclick="filterCat(this, 'all')">
+      <span class="cat-emoji">✨</span>
+      <span class="cat-label">Tout</span>
+    </div>
+    <div class="cat-btn" onclick="filterCat(this, 'bricolage')">
+      <span class="cat-emoji">🔧</span>
+      <span class="cat-label">Bricolage</span>
+    </div>
+    <div class="cat-btn" onclick="filterCat(this, 'animaux')">
+      <span class="cat-emoji">🐕</span>
+      <span class="cat-label">Animaux</span>
+    </div>
+    <div class="cat-btn" onclick="filterCat(this, 'courses')">
+      <span class="cat-emoji">🛒</span>
+      <span class="cat-label">Courses</span>
+    </div>
+    <div class="cat-btn" onclick="filterCat(this, 'jardinage')">
+      <span class="cat-emoji">🌿</span>
+      <span class="cat-label">Plantes</span>
+    </div>
+    <div class="cat-btn" onclick="filterCat(this, 'cuisine')">
+      <span class="cat-emoji">🍳</span>
+      <span class="cat-label">Cuisine</span>
+    </div>
+    <div class="cat-btn" onclick="filterCat(this, 'informatique')">
+      <span class="cat-emoji">💻</span>
+      <span class="cat-label">Informatique</span>
+    </div>
+    <div class="cat-btn" onclick="filterCat(this, 'couture')">
+      <span class="cat-emoji">🧵</span>
+      <span class="cat-label">Couture</span>
+    </div>
+  </div>
+</div>
+
+<!-- SERVICES -->
+<div class="services" id="services-list">
+  <div class="services-header">
+    <div class="section-title">À proximité</div>
+    <div class="see-all" onclick="showToast('💡 Voir tout — bientôt disponible !')">Voir tout</div>
+  </div>
+
+  <!-- CARD 1 -->
+  <div class="service-card" data-cat="bricolage" data-name="réparation vélo" onclick="openModal('🚲 Réparation vélo', 'Marc D.', '200m', '8 €/heure', '★ 4.9 · 23 avis', 'Mécanicien amateur passionné. Réparation crevaison, dérailleur, freins, câbles. Pièces à prévoir.')">
+    <div class="card-top">
+      <div class="avatar" style="background: rgba(232,105,42,0.15);">🚲<div class="online-dot"></div></div>
+      <div class="card-info">
+        <div class="card-name">Réparation vélo</div>
+        <div class="card-user">👤 Marc D. &nbsp;·&nbsp; 200m</div>
+      </div>
+      <div class="card-price">8 €<small>/ heure</small></div>
+    </div>
+    <div class="card-desc">Mécanicien amateur. Crevaisons, dérailleurs, freins, câbles. Rapide et soigneux.</div>
+    <div class="card-footer">
+      <span class="tag">🔧 Bricolage</span>
+      <span class="tag tag-green">🟢 Disponible</span>
+      <div class="stars">★★★★★ <span>(23)</span></div>
+    </div>
+  </div>
+
+  <!-- CARD 2 -->
+  <div class="service-card" data-cat="animaux" data-name="garde chien" onclick="openModal('🐕 Garde de chien', 'Leila M.', '350m', '15 €/jour', '★ 5.0 · 41 avis', 'Amoureuse des animaux, je garde votre chien à mon domicile ou au vôtre. Promenades incluses.')">
+    <div class="card-top">
+      <div class="avatar" style="background: rgba(91,166,122,0.15);">🐕<div class="online-dot"></div></div>
+      <div class="card-info">
+        <div class="card-name">Garde de chien</div>
+        <div class="card-user">👤 Leila M. &nbsp;·&nbsp; 350m</div>
+      </div>
+      <div class="card-price">15 €<small>/ jour</small></div>
+    </div>
+    <div class="card-desc">Promenades incluses, à domicile ou chez moi. Câlins garantis 🐾</div>
+    <div class="card-footer">
+      <span class="tag">🐕 Animaux</span>
+      <span class="tag tag-gold">⭐ Top voisin</span>
+      <div class="stars">★★★★★ <span>(41)</span></div>
+    </div>
+  </div>
+
+  <!-- CARD 3 -->
+  <div class="service-card" data-cat="courses" data-name="courses rapides" onclick="openModal('🛒 Courses rapides', 'Ahmed K.', '100m', '5 €/trajet', '★ 4.8 · 17 avis', 'Je passe au supermarché tous les matins. Laisse-moi ta liste, je ramène tes courses !')">
+    <div class="card-top">
+      <div class="avatar" style="background: rgba(212,168,67,0.15);">🛒</div>
+      <div class="card-info">
+        <div class="card-name">Courses rapides</div>
+        <div class="card-user">👤 Ahmed K. &nbsp;·&nbsp; 100m</div>
+      </div>
+      <div class="card-price">5 €<small>/ trajet</small></div>
+    </div>
+    <div class="card-desc">Je vais au Franprix chaque matin. Envoie-moi ta liste, je ramène tout !</div>
+    <div class="card-footer">
+      <span class="tag">🛒 Courses</span>
+      <span class="tag tag-green">🟢 Disponible</span>
+      <div class="stars">★★★★☆ <span>(17)</span></div>
+    </div>
+  </div>
+
+  <!-- CARD 4 -->
+  <div class="service-card" data-cat="jardinage" data-name="arrosage plantes" onclick="openModal('🌿 Arrosage plantes', 'Sophie R.', '80m', 'Gratuit', '★ 5.0 · 8 avis', 'Je pars souvent en weekend et j\'adore rendre service. Arrosage et soins simples pour vos plantes.')">
+    <div class="card-top">
+      <div class="avatar" style="background: rgba(91,166,122,0.15);">🌿<div class="online-dot"></div></div>
+      <div class="card-info">
+        <div class="card-name">Arrosage plantes</div>
+        <div class="card-user">👤 Sophie R. &nbsp;·&nbsp; 80m</div>
+      </div>
+      <div class="card-price" style="color: var(--accent2);">Gratuit<small>&nbsp;</small></div>
+    </div>
+    <div class="card-desc">Arrosage et soins simples pendant tes vacances. J'adore les plantes 🌱</div>
+    <div class="card-footer">
+      <span class="tag">🌿 Plantes</span>
+      <span class="tag tag-gold">💚 Troc possible</span>
+      <div class="stars">★★★★★ <span>(8)</span></div>
+    </div>
+  </div>
+
+  <!-- CARD 5 -->
+  <div class="service-card" data-cat="informatique" data-name="aide informatique" onclick="openModal('💻 Aide informatique', 'Karim B.', '450m', '12 €/heure', '★ 4.7 · 29 avis', 'Dev web de métier. Aide à l\'installation, virus, imprimantes, Wi-Fi, tablettes, smartphones.')">
+    <div class="card-top">
+      <div class="avatar" style="background: rgba(100,120,200,0.15);">💻</div>
+      <div class="card-info">
+        <div class="card-name">Aide informatique</div>
+        <div class="card-user">👤 Karim B. &nbsp;·&nbsp; 450m</div>
+      </div>
+      <div class="card-price">12 €<small>/ heure</small></div>
+    </div>
+    <div class="card-desc">Dev web de métier. Virus, Wi-Fi, imprimantes, smartphones — je gère tout 💪</div>
+    <div class="card-footer">
+      <span class="tag">💻 Informatique</span>
+      <span class="tag tag-green">🟢 Disponible</span>
+      <div class="stars">★★★★☆ <span>(29)</span></div>
+    </div>
+  </div>
+
+  <!-- CARD 6 -->
+  <div class="service-card" data-cat="cuisine" data-name="cours cuisine" onclick="openModal('🍳 Cours de cuisine', 'Marie T.', '280m', '20 €/session', '★ 5.0 · 14 avis', 'Cuisinière passionnée. Cours de cuisine française, pâtisserie, végétarien. Max 3 personnes.')">
+    <div class="card-top">
+      <div class="avatar" style="background: rgba(232,105,42,0.15);">🍳<div class="online-dot"></div></div>
+      <div class="card-info">
+        <div class="card-name">Cours de cuisine</div>
+        <div class="card-user">👤 Marie T. &nbsp;·&nbsp; 280m</div>
+      </div>
+      <div class="card-price">20 €<small>/ session</small></div>
+    </div>
+    <div class="card-desc">Cuisine française, pâtisserie, végétarien. Sessions de 2h, max 3 personnes 👩‍🍳</div>
+    <div class="card-footer">
+      <span class="tag">🍳 Cuisine</span>
+      <span class="tag tag-gold">⭐ Top voisin</span>
+      <div class="stars">★★★★★ <span>(14)</span></div>
+    </div>
+  </div>
+
+  <div id="empty-state" style="display:none; text-align:center; padding: 40px 0; color: var(--muted);">
+    <div style="font-size: 48px; margin-bottom: 12px;">🔍</div>
+    <div style="font-size: 15px;">Aucun service trouvé</div>
+    <div style="font-size: 13px; margin-top: 6px;">Essaie une autre recherche</div>
+  </div>
+</div>
+
+<!-- FAB -->
+<div class="fab" onclick="showToast('➕ Proposer un service — bientôt disponible !')">+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <div class="nav-item active">
+    <span class="nav-icon">🏠</span>
+    <span class="nav-label">Accueil</span>
+  </div>
+  <div class="nav-item" onclick="showToast('🗺️ Carte — bientôt disponible !')">
+    <span class="nav-icon">🗺️</span>
+    <span class="nav-label">Carte</span>
+  </div>
+  <div class="nav-item" onclick="showToast('💬 Messages — bientôt disponible !')">
+    <span class="nav-icon">💬</span>
+    <span class="nav-label">Messages</span>
+  </div>
+  <div class="nav-item" onclick="showToast('👤 Profil — bientôt disponible !')">
+    <span class="nav-icon">👤</span>
+    <span class="nav-label">Profil</span>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="overlay" onclick="closeModal()"></div>
+<div class="modal" id="modal">
+  <div class="modal-handle"></div>
+  <div class="modal-title" id="modal-title"></div>
+  <div class="modal-info">
+    <div class="modal-info-label">Proposé par</div>
+    <div class="modal-info-val" id="modal-user"></div>
+  </div>
+  <div class="modal-info">
+    <div class="modal-info-label">Distance</div>
+    <div class="modal-info-val" id="modal-dist"></div>
+  </div>
+  <div class="modal-info">
+    <div class="modal-info-label">Tarif</div>
+    <div class="modal-info-val" id="modal-price"></div>
+  </div>
+  <div class="modal-info">
+    <div class="modal-info-label">Note</div>
+    <div class="modal-info-val" id="modal-rating"></div>
+  </div>
+  <div class="modal-info">
+    <div class="modal-info-label">Description</div>
+    <div class="modal-info-val" id="modal-desc" style="font-size:14px; color: var(--muted); line-height:1.6;"></div>
+  </div>
+  <button class="modal-btn" onclick="showToast('✉️ Message envoyé ! Le voisin va te répondre.'); closeModal();">
+    📩 Contacter ce voisin
+  </button>
+</div>
+
+<script>
+// Toast
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// Modal
+function openModal(title, user, dist, price, rating, desc) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-user').textContent = user;
+  document.getElementById('modal-dist').textContent = dist;
+  document.getElementById('modal-price').textContent = price;
+  document.getElementById('modal-rating').textContent = rating;
+  document.getElementById('modal-desc').textContent = desc;
+  document.getElementById('overlay').classList.add('show');
+  document.getElementById('modal').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('overlay').classList.remove('show');
+  document.getElementById('modal').classList.remove('show');
+}
+
+// Category filter
+let currentCat = 'all';
+function filterCat(el, cat) {
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  currentCat = cat;
+  applyFilters();
+}
+
+// Search filter
+function filterCards(query) {
+  applyFilters(query);
+}
+
+function applyFilters(query = '') {
+  const cards = document.querySelectorAll('.service-card');
+  let visible = 0;
+  cards.forEach(card => {
+    const catMatch = currentCat === 'all' || card.dataset.cat === currentCat;
+    const nameMatch = card.dataset.name.includes(query.toLowerCase());
+    const show = catMatch && nameMatch;
+    card.style.display = show ? 'block' : 'none';
+    if (show) visible++;
+  });
+  document.getElementById('empty-state').style.display = visible === 0 ? 'block' : 'none';
+}
+</script>
+</body>
+</html>

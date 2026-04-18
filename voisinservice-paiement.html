@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VoisinService — Paiement</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Instrument+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0F0F0D; --surface: #1A1A17; --surface2: #242420;
+  --border: #2E2E28; --text: #F0EDE6; --muted: #7A7870;
+  --accent: #E8692A; --accent2: #5BA67A; --accent3: #D4A843;
+}
+body {
+  background: var(--bg); color: var(--text);
+  font-family: 'Instrument Sans', sans-serif;
+  min-height: 100vh; max-width: 430px; margin: 0 auto;
+  padding-bottom: 40px;
+}
+
+/* SCREENS */
+.screen { display: none; }
+.screen.active { display: block; }
+
+/* HEADER */
+.page-header {
+  padding: 56px 24px 20px;
+  display: flex; align-items: center; gap: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.back-btn {
+  width: 38px; height: 38px; border-radius: 11px;
+  background: var(--surface); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 16px; flex-shrink: 0;
+}
+.page-title { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; }
+
+/* SERVICE RECAP */
+.service-recap {
+  margin: 20px 24px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+  padding: 20px; display: flex; align-items: center; gap: 14px;
+}
+.recap-icon {
+  width: 56px; height: 56px; border-radius: 16px;
+  background: rgba(232,105,42,0.12);
+  display: flex; align-items: center; justify-content: center; font-size: 28px;
+}
+.recap-info { flex: 1; }
+.recap-name { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; }
+.recap-user { font-size: 13px; color: var(--muted); margin-top: 3px; }
+.recap-rating { font-size: 12px; color: var(--accent3); margin-top: 3px; }
+
+/* SECTION */
+.section { padding: 0 24px; margin-top: 24px; }
+.section-label {
+  font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px;
+  color: var(--muted); margin-bottom: 14px;
+}
+
+/* DURATION */
+.duration-grid { display: flex; gap: 10px; margin-bottom: 6px; }
+.duration-btn {
+  flex: 1; padding: 14px 8px; text-align: center;
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: 14px; cursor: pointer; transition: all 0.2s;
+}
+.duration-btn.active {
+  background: rgba(232,105,42,0.1); border-color: var(--accent);
+}
+.duration-btn .dur-val { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; }
+.duration-btn .dur-val.accent { color: var(--accent); }
+.duration-btn .dur-unit { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+/* DATE PICKER */
+.date-row {
+  display: flex; gap: 10px; margin-bottom: 6px;
+}
+.date-input {
+  flex: 1; padding: 14px 16px;
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: 14px; color: var(--text);
+  font-family: 'Instrument Sans', sans-serif; font-size: 14px;
+  outline: none; transition: border-color 0.2s; cursor: pointer;
+}
+.date-input:focus { border-color: var(--accent); }
+
+/* PAYMENT METHODS */
+.pay-method {
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: 16px; padding: 16px; margin-bottom: 10px;
+  display: flex; align-items: center; gap: 14px; cursor: pointer;
+  transition: all 0.2s; position: relative;
+}
+.pay-method.selected { border-color: var(--accent); background: rgba(232,105,42,0.05); }
+.pay-method:hover:not(.selected) { border-color: var(--muted); }
+
+.pay-icon {
+  width: 44px; height: 30px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center; font-size: 20px;
+  background: var(--surface2); flex-shrink: 0;
+}
+.pay-info { flex: 1; }
+.pay-name { font-size: 14px; font-weight: 600; }
+.pay-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.pay-check {
+  width: 22px; height: 22px; border-radius: 50%;
+  border: 2px solid var(--border); display: flex;
+  align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0;
+  transition: all 0.2s;
+}
+.pay-method.selected .pay-check { background: var(--accent); border-color: var(--accent); color: white; }
+
+/* PRICE BREAKDOWN */
+.price-breakdown {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 20px; padding: 20px; margin: 24px 24px 0;
+}
+.price-row-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 0; font-size: 14px;
+}
+.price-row-item .label { color: var(--muted); }
+.price-row-item .value { font-weight: 500; }
+.price-divider { height: 1px; background: var(--border); margin: 8px 0; }
+.price-total { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; }
+.price-total .label { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; }
+.price-total .value { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: var(--accent); }
+
+/* TRUST BADGES */
+.trust-row {
+  display: flex; justify-content: center; gap: 20px;
+  padding: 20px 24px;
+}
+.trust-badge {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--muted);
+}
+
+/* CTA */
+.cta-section { padding: 0 24px 20px; }
+.pay-btn {
+  width: 100%; padding: 18px; background: var(--accent); color: white;
+  border: none; border-radius: 18px; font-family: 'Syne', sans-serif;
+  font-size: 17px; font-weight: 700; cursor: pointer;
+  transition: opacity 0.2s, transform 0.15s;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+}
+.pay-btn:hover { opacity: 0.92; }
+.pay-btn:active { transform: scale(0.98); }
+
+/* SUCCESS SCREEN */
+#screen-success {
+  min-height: 100vh; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; padding: 40px 32px;
+  text-align: center;
+}
+.success-ring {
+  width: 110px; height: 110px; border-radius: 50%;
+  background: rgba(91,166,122,0.12); border: 2px solid var(--accent2);
+  display: flex; align-items: center; justify-content: center; font-size: 50px;
+  margin-bottom: 28px; animation: popIn 0.6s cubic-bezier(0.34,1.56,0.64,1) forwards;
+}
+.success-title {
+  font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 800;
+  color: var(--accent2); margin-bottom: 10px;
+}
+.success-sub { font-size: 15px; color: var(--muted); line-height: 1.7; margin-bottom: 32px; max-width: 320px; }
+.receipt-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+  padding: 20px; width: 100%; margin-bottom: 32px; text-align: left;
+}
+.receipt-row { display: flex; justify-content: space-between; padding: 8px 0; font-size: 14px; border-bottom: 1px solid var(--border); }
+.receipt-row:last-child { border-bottom: none; }
+.receipt-row .rl { color: var(--muted); }
+.receipt-row .rv { font-weight: 600; }
+.receipt-row .rv.green { color: var(--accent2); }
+.btn-outline {
+  width: 100%; padding: 16px; background: transparent; color: var(--text);
+  border: 1.5px solid var(--border); border-radius: 16px;
+  font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 600;
+  cursor: pointer; transition: border-color 0.2s;
+}
+.btn-outline:hover { border-color: var(--muted); }
+.btn-primary-green {
+  width: 100%; padding: 16px; background: var(--accent2); color: white;
+  border: none; border-radius: 16px; font-family: 'Syne', sans-serif;
+  font-size: 15px; font-weight: 700; cursor: pointer; margin-bottom: 12px;
+  transition: opacity 0.2s;
+}
+
+/* LOADING */
+.loading-overlay {
+  position: fixed; inset: 0; background: rgba(15,15,13,0.92);
+  backdrop-filter: blur(8px); z-index: 200;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 20px; opacity: 0; pointer-events: none; transition: opacity 0.3s;
+}
+.loading-overlay.show { opacity: 1; pointer-events: all; }
+.spinner {
+  width: 56px; height: 56px; border-radius: 50%;
+  border: 3px solid var(--border); border-top-color: var(--accent);
+  animation: spin 0.8s linear infinite;
+}
+.loading-text { font-size: 15px; color: var(--muted); }
+
+/* TOAST */
+.toast {
+  position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-80px);
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 14px; padding: 12px 20px; font-size: 13px; color: var(--text);
+  z-index: 500; transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  white-space: nowrap; box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+@keyframes popIn { from { opacity:0; transform:scale(0.5); } to { opacity:1; transform:scale(1); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<!-- SCREEN: PAIEMENT -->
+<div id="screen-pay" class="screen active">
+
+  <div class="page-header">
+    <div class="back-btn">←</div>
+    <div class="page-title">💳 Confirmer & Payer</div>
+  </div>
+
+  <!-- RECAP SERVICE -->
+  <div class="service-recap">
+    <div class="recap-icon">🚲</div>
+    <div class="recap-info">
+      <div class="recap-name">Réparation vélo</div>
+      <div class="recap-user">avec Marc D. · 📍 200m</div>
+      <div class="recap-rating">★★★★★ · 23 avis</div>
+    </div>
+  </div>
+
+  <!-- DURÉE -->
+  <div class="section">
+    <div class="section-label">Durée du service</div>
+    <div class="duration-grid">
+      <div class="duration-btn" onclick="setDuration(this, 1)">
+        <div class="dur-val">1</div><div class="dur-unit">heure</div>
+      </div>
+      <div class="duration-btn active" onclick="setDuration(this, 2)">
+        <div class="dur-val accent">2</div><div class="dur-unit">heures</div>
+      </div>
+      <div class="duration-btn" onclick="setDuration(this, 3)">
+        <div class="dur-val">3</div><div class="dur-unit">heures</div>
+      </div>
+      <div class="duration-btn" onclick="setDuration(this, 0)">
+        <div class="dur-val" style="font-size:13px;">Autre</div><div class="dur-unit">durée</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DATE -->
+  <div class="section" style="margin-top:20px;">
+    <div class="section-label">Quand ?</div>
+    <div class="date-row">
+      <input class="date-input" type="date" value="2026-04-16">
+      <input class="date-input" type="time" value="09:00" style="max-width:120px;">
+    </div>
+  </div>
+
+  <!-- PAIEMENT -->
+  <div class="section" style="margin-top:20px;">
+    <div class="section-label">Moyen de paiement</div>
+
+    <div class="pay-method selected" onclick="selectPay(this)">
+      <div class="pay-icon">💳</div>
+      <div class="pay-info">
+        <div class="pay-name">Carte Visa ···· 4242</div>
+        <div class="pay-sub">Expire 12/27</div>
+      </div>
+      <div class="pay-check">✓</div>
+    </div>
+
+    <div class="pay-method" onclick="selectPay(this)">
+      <div class="pay-icon">🍎</div>
+      <div class="pay-info">
+        <div class="pay-name">Apple Pay</div>
+        <div class="pay-sub">Touch ID activé</div>
+      </div>
+      <div class="pay-check"></div>
+    </div>
+
+    <div class="pay-method" onclick="selectPay(this)">
+      <div class="pay-icon">🔵</div>
+      <div class="pay-info">
+        <div class="pay-name">PayPal</div>
+        <div class="pay-sub">marie@email.com</div>
+      </div>
+      <div class="pay-check"></div>
+    </div>
+
+    <div class="pay-method" onclick="showToast('➕ Ajouter une carte — bientôt dispo !')" style="border-style:dashed;">
+      <div class="pay-icon" style="font-size:22px;">+</div>
+      <div class="pay-info">
+        <div class="pay-name" style="color:var(--muted);">Ajouter un moyen de paiement</div>
+      </div>
+      <div class="pay-check" style="opacity:0;"></div>
+    </div>
+  </div>
+
+  <!-- PRIX -->
+  <div class="price-breakdown">
+    <div class="price-row-item">
+      <span class="label">Réparation vélo · 2h</span>
+      <span class="value">16,00 €</span>
+    </div>
+    <div class="price-row-item">
+      <span class="label">Frais de service (5%)</span>
+      <span class="value">0,80 €</span>
+    </div>
+    <div class="price-row-item">
+      <span class="label">Protection acheteur</span>
+      <span class="value" style="color:var(--accent2);">Inclus ✓</span>
+    </div>
+    <div class="price-divider"></div>
+    <div class="price-total">
+      <span class="label">Total</span>
+      <span class="value" id="total-price">16,80 €</span>
+    </div>
+  </div>
+
+  <!-- TRUST -->
+  <div class="trust-row">
+    <div class="trust-badge">🔒 Paiement sécurisé</div>
+    <div class="trust-badge">🛡️ Remboursement garanti</div>
+  </div>
+
+  <!-- CTA -->
+  <div class="cta-section">
+    <button class="pay-btn" onclick="processPayment()">
+      🔒 Payer 16,80 €
+    </button>
+    <div style="font-size:11px; color:var(--muted); text-align:center; margin-top:12px; line-height:1.7;">
+      Le paiement est retenu en sécurité et versé au voisin<br>uniquement après confirmation du service.
+    </div>
+  </div>
+
+</div>
+
+<!-- SCREEN: SUCCÈS -->
+<div id="screen-success" class="screen">
+  <div class="success-ring">✅</div>
+  <div class="success-title">Réservation confirmée !</div>
+  <div class="success-sub">Marc D. a été notifié. Le paiement sera libéré après validation du service.</div>
+
+  <div class="receipt-card">
+    <div class="receipt-row"><span class="rl">Service</span><span class="rv">Réparation vélo</span></div>
+    <div class="receipt-row"><span class="rl">Voisin</span><span class="rv">Marc D.</span></div>
+    <div class="receipt-row"><span class="rl">Date</span><span class="rv">Demain · 09h00</span></div>
+    <div class="receipt-row"><span class="rl">Durée</span><span class="rv">2 heures</span></div>
+    <div class="receipt-row"><span class="rl">Montant</span><span class="rv">16,80 €</span></div>
+    <div class="receipt-row"><span class="rl">Statut</span><span class="rv green">✓ Paiement sécurisé</span></div>
+  </div>
+
+  <button class="btn-primary-green" onclick="showToast('💬 Ouverture de la messagerie...')">
+    💬 Contacter Marc D.
+  </button>
+  <button class="btn-outline" onclick="goBack()">← Retour à l'accueil</button>
+</div>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loading">
+  <div class="spinner"></div>
+  <div class="loading-text">Traitement du paiement...</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let selectedDuration = 2;
+const unitPrice = 8;
+
+function setDuration(el, h) {
+  document.querySelectorAll('.duration-btn').forEach(b => {
+    b.classList.remove('active');
+    b.querySelector('.dur-val').classList.remove('accent');
+  });
+  el.classList.add('active');
+  el.querySelector('.dur-val').classList.add('accent');
+  if (h > 0) {
+    selectedDuration = h;
+    updateTotal();
+  } else {
+    showToast('⌨️ Durée personnalisée — bientôt dispo !');
+  }
+}
+
+function updateTotal() {
+  const base = unitPrice * selectedDuration;
+  const fees = +(base * 0.05).toFixed(2);
+  const total = (base + fees).toFixed(2).replace('.', ',');
+  document.getElementById('total-price').textContent = total + ' €';
+  document.querySelector('.pay-btn').textContent = '🔒 Payer ' + total + ' €';
+}
+
+function selectPay(el) {
+  document.querySelectorAll('.pay-method').forEach(m => {
+    m.classList.remove('selected');
+    m.querySelector('.pay-check').textContent = '';
+  });
+  el.classList.add('selected');
+  el.querySelector('.pay-check').textContent = '✓';
+}
+
+function processPayment() {
+  const loading = document.getElementById('loading');
+  loading.classList.add('show');
+  setTimeout(() => {
+    loading.classList.remove('show');
+    document.getElementById('screen-pay').classList.remove('active');
+    document.getElementById('screen-success').classList.add('active');
+  }, 2000);
+}
+
+function goBack() {
+  document.getElementById('screen-success').classList.remove('active');
+  document.getElementById('screen-pay').classList.add('active');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>

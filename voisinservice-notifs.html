@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VoisinService — Notifications</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Instrument+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0F0F0D; --surface: #1A1A17; --surface2: #242420;
+  --border: #2E2E28; --text: #F0EDE6; --muted: #7A7870;
+  --accent: #E8692A; --accent2: #5BA67A; --accent3: #D4A843;
+}
+body {
+  background: var(--bg); color: var(--text);
+  font-family: 'Instrument Sans', sans-serif;
+  min-height: 100vh; max-width: 430px; margin: 0 auto;
+  padding-bottom: 100px;
+}
+
+/* HEADER */
+.page-header {
+  padding: 56px 24px 20px;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid var(--border); position: sticky; top: 0;
+  background: rgba(15,15,13,0.95); backdrop-filter: blur(16px); z-index: 10;
+}
+.header-left { display: flex; align-items: center; gap: 14px; }
+.page-title { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; }
+.mark-all {
+  font-size: 12px; color: var(--accent); cursor: pointer; font-weight: 500;
+  padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(232,105,42,0.3);
+  background: rgba(232,105,42,0.07); transition: background 0.2s;
+}
+.mark-all:hover { background: rgba(232,105,42,0.14); }
+
+/* SECTION TITLE */
+.section-date {
+  padding: 16px 24px 8px;
+  font-size: 11px; text-transform: uppercase; letter-spacing: 2px;
+  color: var(--muted); font-weight: 500;
+}
+
+/* NOTIF ITEM */
+.notif-item {
+  display: flex; gap: 14px; padding: 16px 24px;
+  cursor: pointer; transition: background 0.15s; position: relative;
+}
+.notif-item:hover { background: rgba(255,255,255,0.02); }
+.notif-item.unread { background: rgba(232,105,42,0.04); }
+.notif-item.unread::before {
+  content: '';
+  position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent);
+}
+
+.notif-icon-wrap {
+  width: 48px; height: 48px; border-radius: 15px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; flex-shrink: 0; position: relative;
+}
+
+.notif-badge {
+  position: absolute; bottom: -4px; right: -4px;
+  width: 20px; height: 20px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; border: 2px solid var(--bg);
+}
+
+.notif-content { flex: 1; min-width: 0; }
+.notif-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 4px; }
+.notif-title { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; flex: 1; }
+.notif-time { font-size: 11px; color: var(--muted); flex-shrink: 0; }
+.notif-desc { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 10px; }
+.notif-desc strong { color: var(--text); }
+
+/* ACTIONS */
+.notif-actions { display: flex; gap: 8px; }
+.notif-btn {
+  padding: 7px 14px; border-radius: 999px; font-size: 12px; font-weight: 500;
+  cursor: pointer; transition: all 0.2s; border: none;
+}
+.notif-btn-primary { background: var(--accent); color: white; }
+.notif-btn-primary:hover { opacity: 0.9; }
+.notif-btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+.notif-btn-secondary:hover { border-color: var(--muted); }
+
+/* DIVIDER */
+.notif-divider { height: 1px; background: var(--border); margin: 0 24px; }
+
+/* EMPTY STATE */
+.empty-state {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 60px 32px; text-align: center;
+}
+.empty-emoji { font-size: 56px; margin-bottom: 20px; }
+.empty-title { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; margin-bottom: 10px; }
+.empty-sub { font-size: 14px; color: var(--muted); line-height: 1.7; }
+
+/* SETTINGS SECTION */
+.settings-section {
+  margin: 24px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 20px; overflow: hidden;
+}
+.settings-title {
+  padding: 16px 20px; font-family: 'Syne', sans-serif;
+  font-size: 14px; font-weight: 700; border-bottom: 1px solid var(--border);
+  color: var(--muted);
+}
+.settings-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 20px; border-bottom: 1px solid var(--border);
+}
+.settings-item:last-child { border-bottom: none; }
+.settings-item-info { flex: 1; }
+.settings-item-name { font-size: 14px; font-weight: 500; margin-bottom: 2px; }
+.settings-item-sub { font-size: 12px; color: var(--muted); }
+.toggle {
+  width: 48px; height: 28px; border-radius: 999px;
+  background: var(--border); position: relative; cursor: pointer;
+  transition: background 0.3s; flex-shrink: 0;
+}
+.toggle.on { background: var(--accent); }
+.toggle::after {
+  content: ''; position: absolute; top: 3px; left: 3px;
+  width: 22px; height: 22px; border-radius: 50%; background: white;
+  transition: left 0.3s; box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+}
+.toggle.on::after { left: calc(100% - 25px); }
+
+/* BOTTOM NAV */
+.bottom-nav {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 100%; max-width: 430px;
+  background: rgba(15,15,13,0.95); backdrop-filter: blur(20px);
+  border-top: 1px solid var(--border);
+  display: flex; justify-content: space-around;
+  padding: 12px 0 20px; z-index: 100;
+}
+.nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; padding: 4px 16px; position: relative; }
+.nav-icon { font-size: 22px; }
+.nav-label { font-size: 10px; color: var(--muted); }
+.nav-item.active .nav-label { color: var(--accent); }
+.nav-notif-dot {
+  position: absolute; top: 0; right: 10px;
+  width: 8px; height: 8px; background: var(--accent); border-radius: 50%;
+  border: 2px solid var(--bg);
+}
+
+/* TABS */
+.tabs {
+  display: flex; border-bottom: 1px solid var(--border);
+  background: var(--bg); position: sticky; top: 96px; z-index: 9;
+}
+.tab {
+  flex: 1; padding: 14px 8px; text-align: center;
+  font-size: 13px; font-weight: 500; color: var(--muted);
+  cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s;
+}
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* TOAST */
+.toast {
+  position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-80px);
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 14px; padding: 12px 20px; font-size: 13px; color: var(--text);
+  z-index: 500; transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  white-space: nowrap; box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+.hidden { display: none !important; }
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(20px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+.notif-item { animation: slideIn 0.4s ease both; }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <div class="header-left">
+    <div class="page-title">🔔 Notifications</div>
+  </div>
+  <div class="mark-all" onclick="markAllRead()">Tout lire</div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab(this, 'tab-all')">Toutes (5)</div>
+  <div class="tab" onclick="switchTab(this, 'tab-demandes')">Demandes (2)</div>
+  <div class="tab" onclick="switchTab(this, 'tab-params')">Paramètres</div>
+</div>
+
+<!-- TAB: TOUTES -->
+<div id="tab-all">
+
+  <div class="section-date">Aujourd'hui</div>
+
+  <!-- NOUVELLE DEMANDE -->
+  <div class="notif-item unread" id="n1">
+    <div class="notif-icon-wrap" style="background:rgba(232,105,42,0.12);">
+      🚲
+      <div class="notif-badge" style="background:var(--accent);">✉️</div>
+    </div>
+    <div class="notif-content">
+      <div class="notif-top">
+        <div class="notif-title">Nouvelle demande de service</div>
+        <div class="notif-time">14:32</div>
+      </div>
+      <div class="notif-desc"><strong>Thomas L.</strong> veut que tu répares son vélo demain matin à 9h. Il est à 180m de toi.</div>
+      <div class="notif-actions">
+        <button class="notif-btn notif-btn-primary" onclick="accept('n1')">✓ Accepter</button>
+        <button class="notif-btn notif-btn-secondary" onclick="decline('n1')">✗ Refuser</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="notif-divider"></div>
+
+  <!-- PAIEMENT REÇU -->
+  <div class="notif-item unread" id="n2">
+    <div class="notif-icon-wrap" style="background:rgba(91,166,122,0.12);">
+      💰
+      <div class="notif-badge" style="background:var(--accent2);">✓</div>
+    </div>
+    <div class="notif-content">
+      <div class="notif-top">
+        <div class="notif-title">Paiement reçu ! 🎉</div>
+        <div class="notif-time">11:15</div>
+      </div>
+      <div class="notif-desc"><strong>16,00 €</strong> ont été versés sur ton compte suite au cours de cuisine avec <strong>Camille R.</strong></div>
+      <div class="notif-actions">
+        <button class="notif-btn notif-btn-primary" onclick="showToast('💰 Voir mes gains')">Voir mes gains</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="notif-divider"></div>
+
+  <!-- NOUVEL AVIS -->
+  <div class="notif-item unread" id="n3">
+    <div class="notif-icon-wrap" style="background:rgba(212,168,67,0.12);">
+      ⭐
+      <div class="notif-badge" style="background:var(--accent3);">5</div>
+    </div>
+    <div class="notif-content">
+      <div class="notif-top">
+        <div class="notif-title">Nouvel avis 5 étoiles !</div>
+        <div class="notif-time">10:05</div>
+      </div>
+      <div class="notif-desc"><strong>Camille R.</strong> a laissé un super avis : <em>"Cours de cuisine incroyable, Marie est très pédagogue !"</em></div>
+      <div class="notif-actions">
+        <button class="notif-btn notif-btn-secondary" onclick="showToast('👀 Voir l\'avis complet')">Voir l'avis</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="notif-divider"></div>
+
+  <div class="section-date">Hier</div>
+
+  <!-- ALERTE QUARTIER -->
+  <div class="notif-item" id="n4">
+    <div class="notif-icon-wrap" style="background:rgba(232,105,42,0.08);">
+      🚨
+      <div class="notif-badge" style="background:var(--accent);">!</div>
+    </div>
+    <div class="notif-content">
+      <div class="notif-top">
+        <div class="notif-title">Alerte quartier</div>
+        <div class="notif-time">Hier · 19:22</div>
+      </div>
+      <div class="notif-desc"><strong>Sophie R.</strong> a besoin d'aide en urgence pour porter des courses lourdes. Elle est à 80m de toi.</div>
+      <div class="notif-actions">
+        <button class="notif-btn notif-btn-primary" onclick="showToast('✅ Super, tu as répondu présent·e !')">Je peux aider</button>
+        <button class="notif-btn notif-btn-secondary" onclick="showToast('👋 Demande ignorée')">Ignorer</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="notif-divider"></div>
+
+  <!-- NOUVEAU VOISIN -->
+  <div class="notif-item" id="n5">
+    <div class="notif-icon-wrap" style="background:rgba(100,120,200,0.12);">
+      👋
+      <div class="notif-badge" style="background:#6478C8;">+</div>
+    </div>
+    <div class="notif-content">
+      <div class="notif-top">
+        <div class="notif-title">Nouveau voisin dans le quartier</div>
+        <div class="notif-time">Hier · 14:00</div>
+      </div>
+      <div class="notif-desc"><strong>Karim B.</strong> vient de rejoindre VoisinService. Il propose de l'aide informatique à 450m de toi !</div>
+      <div class="notif-actions">
+        <button class="notif-btn notif-btn-secondary" onclick="showToast('👀 Voir le profil de Karim')">Voir son profil</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- TAB: DEMANDES -->
+<div id="tab-demandes" class="hidden">
+
+  <div class="section-date">En attente de réponse</div>
+
+  <div class="notif-item unread">
+    <div class="notif-icon-wrap" style="background:rgba(232,105,42,0.12);">🚲</div>
+    <div class="notif-content">
+      <div class="notif-top">
+        <div class="notif-title">Thomas L. · Réparation vélo</div>
+        <div class="notif-time">14:32</div>
+      </div>
+      <div class="notif-desc">Demain · 9h00 · 2h estimées · <strong>16,00 € proposé</strong></div>
+      <div class="notif-actions">
+        <button class="notif-btn notif-btn-primary" onclick="showToast('✅ Demande acceptée ! Thomas a été notifié.')">✓ Accepter</button>
+        <button class="notif-btn notif-btn-secondary" onclick="showToast('❌ Demande refusée')">✗ Refuser</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="notif-divider"></div>
+
+  <div class="notif-item unread">
+    <div class="notif-icon-wrap" style="background:rgba(91,166,122,0.12);">🌿</div>
+    <div class="notif-content">
+      <div class="notif-top">
+        <div class="notif-title">Jacques M. · Arrosage plantes</div>
+        <div class="notif-time">Hier · 18:00</div>
+      </div>
+      <div class="notif-desc">Du 18 au 22 avril · Service gratuit · <strong>Troc proposé</strong></div>
+      <div class="notif-actions">
+        <button class="notif-btn notif-btn-primary" onclick="showToast('✅ Demande acceptée !')">✓ Accepter</button>
+        <button class="notif-btn notif-btn-secondary" onclick="showToast('💬 Message envoyé')">💬 Discuter</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- TAB: PARAMÈTRES -->
+<div id="tab-params" class="hidden">
+  <div style="padding: 20px 24px 8px; font-size: 14px; color: var(--muted); line-height: 1.7;">
+    Choisis quelles notifications tu veux recevoir. On ne te spam jamais 🤝
+  </div>
+
+  <div class="settings-section">
+    <div class="settings-title">SERVICES</div>
+    <div class="settings-item">
+      <div class="settings-item-info">
+        <div class="settings-item-name">Nouvelles demandes</div>
+        <div class="settings-item-sub">Quand un voisin te contacte</div>
+      </div>
+      <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+    </div>
+    <div class="settings-item">
+      <div class="settings-item-info">
+        <div class="settings-item-name">Rappels de RDV</div>
+        <div class="settings-item-sub">1h avant chaque service</div>
+      </div>
+      <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+    </div>
+    <div class="settings-item">
+      <div class="settings-item-info">
+        <div class="settings-item-name">Confirmations de paiement</div>
+        <div class="settings-item-sub">Quand un paiement est reçu</div>
+      </div>
+      <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+    </div>
+  </div>
+
+  <div class="settings-section">
+    <div class="settings-title">COMMUNAUTÉ</div>
+    <div class="settings-item">
+      <div class="settings-item-info">
+        <div class="settings-item-name">Alertes quartier</div>
+        <div class="settings-item-sub">Urgences de tes voisins proches</div>
+      </div>
+      <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+    </div>
+    <div class="settings-item">
+      <div class="settings-item-info">
+        <div class="settings-item-name">Nouveaux voisins</div>
+        <div class="settings-item-sub">Quand quelqu'un rejoint ton quartier</div>
+      </div>
+      <div class="toggle" onclick="this.classList.toggle('on')"></div>
+    </div>
+    <div class="settings-item">
+      <div class="settings-item-info">
+        <div class="settings-item-name">Nouveaux services à proximité</div>
+        <div class="settings-item-sub">Dans ton rayon actif</div>
+      </div>
+      <div class="toggle" onclick="this.classList.toggle('on')"></div>
+    </div>
+  </div>
+
+  <div class="settings-section">
+    <div class="settings-title">AVIS & FIDÉLITÉ</div>
+    <div class="settings-item">
+      <div class="settings-item-info">
+        <div class="settings-item-name">Nouveaux avis</div>
+        <div class="settings-item-sub">Quand un voisin te note</div>
+      </div>
+      <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+    </div>
+    <div class="settings-item">
+      <div class="settings-item-info">
+        <div class="settings-item-name">Résumé hebdomadaire</div>
+        <div class="settings-item-sub">Tes stats de la semaine</div>
+      </div>
+      <div class="toggle" onclick="this.classList.toggle('on')"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <div class="nav-item"><span class="nav-icon">🏠</span><span class="nav-label">Accueil</span></div>
+  <div class="nav-item"><span class="nav-icon">🗺️</span><span class="nav-label">Carte</span></div>
+  <div class="nav-item"><span class="nav-icon">💬</span><span class="nav-label">Messages</span></div>
+  <div class="nav-item active">
+    <span class="nav-icon">🔔</span>
+    <div class="nav-notif-dot" id="notif-dot"></div>
+    <span class="nav-label">Notifs</span>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+function switchTab(el, id) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('#tab-all, #tab-demandes, #tab-params').forEach(s => s.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+}
+
+function markAllRead() {
+  document.querySelectorAll('.notif-item.unread').forEach(n => n.classList.remove('unread'));
+  document.getElementById('notif-dot').style.display = 'none';
+  showToast('✅ Toutes les notifications sont lues');
+}
+
+function accept(id) {
+  const item = document.getElementById(id);
+  item.classList.remove('unread');
+  const actions = item.querySelector('.notif-actions');
+  actions.innerHTML = '<span style="font-size:13px; color:var(--accent2); font-weight:600;">✓ Accepté — le voisin a été notifié !</span>';
+  showToast('✅ Demande acceptée !');
+}
+
+function decline(id) {
+  const item = document.getElementById(id);
+  item.style.opacity = '0.4';
+  const actions = item.querySelector('.notif-actions');
+  actions.innerHTML = '<span style="font-size:13px; color:var(--muted);">✗ Refusé</span>';
+  showToast('❌ Demande refusée');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VoisinService — Mon Profil</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Instrument+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0F0F0D; --surface: #1A1A17; --surface2: #242420;
+  --border: #2E2E28; --text: #F0EDE6; --muted: #7A7870;
+  --accent: #E8692A; --accent2: #5BA67A; --accent3: #D4A843;
+}
+body {
+  background: var(--bg); color: var(--text);
+  font-family: 'Instrument Sans', sans-serif;
+  min-height: 100vh; max-width: 430px; margin: 0 auto;
+  overflow-x: hidden; padding-bottom: 100px;
+}
+
+/* HEADER PROFIL */
+.profile-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 60px 24px 28px;
+  position: relative;
+  overflow: hidden;
+}
+.profile-header::before {
+  content: '';
+  position: absolute; top: -80px; right: -80px;
+  width: 240px; height: 240px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(232,105,42,0.15), transparent 70%);
+}
+.header-actions {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 28px;
+}
+.header-title { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; }
+.settings-btn {
+  width: 38px; height: 38px; border-radius: 11px;
+  background: var(--surface2); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 18px;
+}
+.avatar-row { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 20px; }
+.avatar-big {
+  width: 80px; height: 80px; border-radius: 24px;
+  background: linear-gradient(135deg, rgba(232,105,42,0.4), rgba(212,168,67,0.3));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 36px; position: relative; border: 2px solid var(--border);
+}
+.avatar-edit {
+  position: absolute; bottom: -6px; right: -6px;
+  width: 26px; height: 26px; border-radius: 8px;
+  background: var(--accent); display: flex; align-items: center;
+  justify-content: center; font-size: 12px; cursor: pointer;
+  border: 2px solid var(--bg);
+}
+.avatar-info { flex: 1; }
+.profile-name { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; }
+.profile-location { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.profile-since { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.rating-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px; background: rgba(212,168,67,0.12);
+  border: 1px solid rgba(212,168,67,0.3); border-radius: 999px;
+  font-size: 13px; color: var(--accent3); font-weight: 600;
+  margin-top: 12px;
+}
+
+/* STATS */
+.stats-strip {
+  display: flex; border-bottom: 1px solid var(--border);
+}
+.stat-item {
+  flex: 1; padding: 18px 12px; text-align: center;
+  border-right: 1px solid var(--border);
+}
+.stat-item:last-child { border-right: none; }
+.stat-n { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; color: var(--accent); }
+.stat-l { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+/* TABS */
+.tabs {
+  display: flex; border-bottom: 1px solid var(--border);
+  background: var(--surface); position: sticky; top: 0; z-index: 10;
+}
+.tab {
+  flex: 1; padding: 16px 8px; text-align: center;
+  font-size: 13px; font-weight: 500; color: var(--muted);
+  cursor: pointer; border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+}
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* SECTIONS */
+.section { padding: 24px; }
+.section-title {
+  font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700;
+  margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;
+}
+.add-btn {
+  display: flex; align-items: center; gap: 6px;
+  padding: 7px 14px; background: var(--accent); color: white;
+  border: none; border-radius: 999px; font-size: 12px; font-weight: 600;
+  cursor: pointer; transition: opacity 0.2s;
+}
+.add-btn:hover { opacity: 0.9; }
+
+/* SERVICE CARD (my services) */
+.my-service-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 18px; padding: 16px; margin-bottom: 12px;
+  display: flex; gap: 14px; align-items: flex-start;
+  transition: all 0.2s;
+}
+.my-service-card:hover { background: var(--surface2); }
+.my-service-icon {
+  width: 48px; height: 48px; border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px; flex-shrink: 0;
+}
+.my-service-info { flex: 1; }
+.my-service-name { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+.my-service-price { font-size: 13px; color: var(--accent); font-weight: 600; margin-bottom: 6px; }
+.my-service-stats { display: flex; gap: 12px; }
+.my-service-stat { font-size: 11px; color: var(--muted); }
+.card-actions { display: flex; flex-direction: column; gap: 8px; }
+.action-btn {
+  width: 34px; height: 34px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--surface2);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 14px; transition: all 0.2s;
+}
+.action-btn:hover { border-color: var(--accent); }
+.status-pill {
+  padding: 3px 9px; border-radius: 999px; font-size: 10px; font-weight: 600;
+  display: inline-block; margin-bottom: 6px;
+}
+.status-active { background: rgba(91,166,122,0.15); color: var(--accent2); }
+.status-paused { background: rgba(122,120,112,0.15); color: var(--muted); }
+
+/* AVIS */
+.review-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 16px; padding: 16px; margin-bottom: 12px;
+}
+.review-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.review-avatar {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: var(--surface2); display: flex; align-items: center;
+  justify-content: center; font-size: 18px;
+}
+.review-name { font-size: 14px; font-weight: 600; }
+.review-date { font-size: 11px; color: var(--muted); }
+.review-stars { margin-left: auto; color: var(--accent3); font-size: 13px; }
+.review-text { font-size: 13px; color: var(--muted); line-height: 1.7; }
+
+/* ADD SERVICE MODAL */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+  backdrop-filter: blur(6px); z-index: 200; opacity: 0;
+  pointer-events: none; transition: opacity 0.3s;
+}
+.modal-overlay.show { opacity: 1; pointer-events: all; }
+.add-modal {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%) translateY(100%);
+  width: 100%; max-width: 430px;
+  background: var(--surface); border-radius: 28px 28px 0 0;
+  border: 1px solid var(--border); padding: 28px 24px 40px;
+  z-index: 201; transition: transform 0.4s cubic-bezier(0.34,1.2,0.64,1);
+  max-height: 90vh; overflow-y: auto;
+}
+.add-modal.show { transform: translateX(-50%) translateY(0); }
+.modal-handle { width: 36px; height: 4px; background: var(--border); border-radius: 999px; margin: 0 auto 24px; }
+.modal-title { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; margin-bottom: 24px; }
+.form-group { margin-bottom: 18px; }
+.form-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 8px; display: block; }
+.form-input {
+  width: 100%; padding: 14px 16px;
+  background: var(--surface2); border: 1.5px solid var(--border);
+  border-radius: 13px; color: var(--text);
+  font-family: 'Instrument Sans', sans-serif; font-size: 14px;
+  outline: none; transition: border-color 0.2s;
+}
+.form-input:focus { border-color: var(--accent); }
+.form-input::placeholder { color: var(--muted); }
+.price-row { display: flex; gap: 10px; }
+.price-row .form-input { width: 50%; }
+.cat-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.cat-chip {
+  padding: 8px 14px; border-radius: 999px; font-size: 12px;
+  background: var(--surface2); border: 1.5px solid var(--border);
+  cursor: pointer; transition: all 0.2s;
+}
+.cat-chip.on { background: rgba(232,105,42,0.12); border-color: var(--accent); color: var(--accent); }
+.submit-btn {
+  width: 100%; padding: 16px; background: var(--accent); color: white;
+  border: none; border-radius: 16px; font-family: 'Syne', sans-serif;
+  font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 8px;
+  transition: opacity 0.2s;
+}
+.submit-btn:hover { opacity: 0.9; }
+
+/* BOTTOM NAV */
+.bottom-nav {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 100%; max-width: 430px;
+  background: rgba(15,15,13,0.92); backdrop-filter: blur(20px);
+  border-top: 1px solid var(--border);
+  display: flex; justify-content: space-around;
+  padding: 12px 0 20px; z-index: 100;
+}
+.nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; padding: 4px 16px; }
+.nav-item .nav-icon { font-size: 22px; }
+.nav-item .nav-label { font-size: 10px; color: var(--muted); }
+.nav-item.active .nav-label { color: var(--accent); }
+
+/* TOAST */
+.toast {
+  position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-80px);
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 14px; padding: 12px 20px; font-size: 13px; color: var(--text);
+  z-index: 300; transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  white-space: nowrap; box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+.hidden { display: none !important; }
+
+@keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+</style>
+</head>
+<body>
+
+<!-- PROFILE HEADER -->
+<div class="profile-header">
+  <div class="header-actions">
+    <div class="header-title">Mon profil</div>
+    <div class="settings-btn" onclick="showToast('⚙️ Paramètres — bientôt disponible !')">⚙️</div>
+  </div>
+  <div class="avatar-row">
+    <div class="avatar-big">
+      👩
+      <div class="avatar-edit" onclick="showToast('📷 Changer la photo — bientôt disponible !')">✏️</div>
+    </div>
+    <div class="avatar-info">
+      <div class="profile-name">Marie Dupont</div>
+      <div class="profile-location">📍 Paris 11e — Bastille</div>
+      <div class="profile-since">Membre depuis mars 2024</div>
+    </div>
+  </div>
+  <div class="rating-badge">⭐ 4.9 · Top Voisin</div>
+</div>
+
+<!-- STATS -->
+<div class="stats-strip">
+  <div class="stat-item">
+    <div class="stat-n">23</div>
+    <div class="stat-l">Services rendus</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-n">18</div>
+    <div class="stat-l">Avis reçus</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-n">340€</div>
+    <div class="stat-l">Gagnés</div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" onclick="switchTab(this, 'tab-services')">Mes services</div>
+  <div class="tab" onclick="switchTab(this, 'tab-avis')">Avis (18)</div>
+  <div class="tab" onclick="switchTab(this, 'tab-info')">Infos</div>
+</div>
+
+<!-- TAB: MES SERVICES -->
+<div id="tab-services" class="section">
+  <div class="section-title">
+    Mes services
+    <button class="add-btn" onclick="openAddModal()">+ Ajouter</button>
+  </div>
+
+  <div class="my-service-card">
+    <div class="my-service-icon" style="background:rgba(232,105,42,0.12);">🍳</div>
+    <div class="my-service-info">
+      <div class="status-pill status-active">● Actif</div>
+      <div class="my-service-name">Cours de cuisine</div>
+      <div class="my-service-price">20 € / session</div>
+      <div class="my-service-stats">
+        <span class="my-service-stat">👁️ 142 vues</span>
+        <span class="my-service-stat">✉️ 8 demandes</span>
+        <span class="my-service-stat">⭐ 5.0</span>
+      </div>
+    </div>
+    <div class="card-actions">
+      <div class="action-btn" onclick="showToast('✏️ Modifier le service')">✏️</div>
+      <div class="action-btn" onclick="showToast('⏸️ Service mis en pause')">⏸️</div>
+    </div>
+  </div>
+
+  <div class="my-service-card">
+    <div class="my-service-icon" style="background:rgba(91,166,122,0.12);">🌿</div>
+    <div class="my-service-info">
+      <div class="status-pill status-active">● Actif</div>
+      <div class="my-service-name">Arrosage plantes</div>
+      <div class="my-service-price">Gratuit / troc</div>
+      <div class="my-service-stats">
+        <span class="my-service-stat">👁️ 87 vues</span>
+        <span class="my-service-stat">✉️ 5 demandes</span>
+        <span class="my-service-stat">⭐ 5.0</span>
+      </div>
+    </div>
+    <div class="card-actions">
+      <div class="action-btn" onclick="showToast('✏️ Modifier le service')">✏️</div>
+      <div class="action-btn" onclick="showToast('⏸️ Service mis en pause')">⏸️</div>
+    </div>
+  </div>
+
+  <div class="my-service-card">
+    <div class="my-service-icon" style="background:rgba(122,120,112,0.1);">🧵</div>
+    <div class="my-service-info">
+      <div class="status-pill status-paused">⏸ En pause</div>
+      <div class="my-service-name">Retouches couture</div>
+      <div class="my-service-price">15 € / heure</div>
+      <div class="my-service-stats">
+        <span class="my-service-stat">👁️ 54 vues</span>
+        <span class="my-service-stat">✉️ 3 demandes</span>
+        <span class="my-service-stat">⭐ 4.8</span>
+      </div>
+    </div>
+    <div class="card-actions">
+      <div class="action-btn" onclick="showToast('✏️ Modifier le service')">✏️</div>
+      <div class="action-btn" onclick="showToast('▶️ Service réactivé !')">▶️</div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: AVIS -->
+<div id="tab-avis" class="section hidden">
+  <div class="section-title">Avis reçus</div>
+
+  <div class="review-card">
+    <div class="review-top">
+      <div class="review-avatar">🧑</div>
+      <div>
+        <div class="review-name">Thomas L.</div>
+        <div class="review-date">Il y a 3 jours</div>
+      </div>
+      <div class="review-stars">★★★★★</div>
+    </div>
+    <div class="review-text">Super cours de cuisine ! Marie est pédagogue, patiente et les recettes étaient délicieuses. Je recommande vivement à tout le quartier 👨‍🍳</div>
+  </div>
+
+  <div class="review-card">
+    <div class="review-top">
+      <div class="review-avatar">👩</div>
+      <div>
+        <div class="review-name">Camille R.</div>
+        <div class="review-date">Il y a 1 semaine</div>
+      </div>
+      <div class="review-stars">★★★★★</div>
+    </div>
+    <div class="review-text">Mes plantes étaient en parfait état à mon retour de vacances. Marie est super fiable, elle m'a même envoyé des photos 🌱</div>
+  </div>
+
+  <div class="review-card">
+    <div class="review-top">
+      <div class="review-avatar">👴</div>
+      <div>
+        <div class="review-name">Jacques M.</div>
+        <div class="review-date">Il y a 2 semaines</div>
+      </div>
+      <div class="review-stars">★★★★☆</div>
+    </div>
+    <div class="review-text">Très bon cours de pâtisserie, j'ai appris à faire des macarons. Légèrement en retard mais a prévenu. Super expérience globalement !</div>
+  </div>
+</div>
+
+<!-- TAB: INFOS -->
+<div id="tab-info" class="section hidden">
+  <div class="section-title">À propos</div>
+  <div style="font-size:14px; color:var(--muted); line-height:1.8; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:18px; margin-bottom:20px;">
+    Passionnée de cuisine et de jardinage 🌿 Je suis toujours prête à rendre service dans le quartier. J'adore apprendre des autres aussi — n'hésite pas à me proposer un troc !
+  </div>
+  <div class="section-title" style="margin-top:8px;">Compétences</div>
+  <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px;">
+    <span style="padding:7px 14px; border-radius:999px; font-size:12px; background:rgba(232,105,42,0.1); border:1px solid rgba(232,105,42,0.3); color:var(--accent);">🍳 Cuisine</span>
+    <span style="padding:7px 14px; border-radius:999px; font-size:12px; background:rgba(91,166,122,0.1); border:1px solid rgba(91,166,122,0.3); color:var(--accent2);">🌿 Jardinage</span>
+    <span style="padding:7px 14px; border-radius:999px; font-size:12px; background:rgba(212,168,67,0.1); border:1px solid rgba(212,168,67,0.3); color:var(--accent3);">🧵 Couture</span>
+  </div>
+  <div class="section-title">Disponibilités</div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <span style="padding:7px 14px; border-radius:999px; font-size:12px; background:var(--surface); border:1px solid var(--border); color:var(--muted);">🌅 Matin</span>
+    <span style="padding:7px 14px; border-radius:999px; font-size:12px; background:var(--surface); border:1px solid var(--border); color:var(--muted);">🌆 Soir</span>
+    <span style="padding:7px 14px; border-radius:999px; font-size:12px; background:rgba(232,105,42,0.1); border:1px solid rgba(232,105,42,0.3); color:var(--accent);">🏖️ Week-end</span>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <div class="nav-item" onclick="showToast('🏠 Accueil')"><span class="nav-icon">🏠</span><span class="nav-label">Accueil</span></div>
+  <div class="nav-item" onclick="showToast('🗺️ Carte')"><span class="nav-icon">🗺️</span><span class="nav-label">Carte</span></div>
+  <div class="nav-item" onclick="showToast('💬 Messages')"><span class="nav-icon">💬</span><span class="nav-label">Messages</span></div>
+  <div class="nav-item active"><span class="nav-icon">👤</span><span class="nav-label">Profil</span></div>
+</div>
+
+<!-- ADD SERVICE MODAL -->
+<div class="modal-overlay" id="overlay" onclick="closeModal()"></div>
+<div class="add-modal" id="addModal">
+  <div class="modal-handle"></div>
+  <div class="modal-title">➕ Nouveau service</div>
+
+  <div class="form-group">
+    <label class="form-label">Titre du service</label>
+    <input class="form-input" type="text" placeholder="Ex: Réparation vélo, Garde chat...">
+  </div>
+  <div class="form-group">
+    <label class="form-label">Description</label>
+    <textarea class="form-input" rows="3" placeholder="Décris ce que tu proposes, tes conditions..." style="resize:none; line-height:1.6;"></textarea>
+  </div>
+  <div class="form-group">
+    <label class="form-label">Catégorie</label>
+    <div class="cat-grid">
+      <span class="cat-chip" onclick="this.classList.toggle('on')">🔧 Bricolage</span>
+      <span class="cat-chip" onclick="this.classList.toggle('on')">🐕 Animaux</span>
+      <span class="cat-chip" onclick="this.classList.toggle('on')">🛒 Courses</span>
+      <span class="cat-chip" onclick="this.classList.toggle('on')">🌿 Jardinage</span>
+      <span class="cat-chip" onclick="this.classList.toggle('on')">🍳 Cuisine</span>
+      <span class="cat-chip" onclick="this.classList.toggle('on')">💻 Informatique</span>
+      <span class="cat-chip" onclick="this.classList.toggle('on')">🧵 Couture</span>
+      <span class="cat-chip" onclick="this.classList.toggle('on')">📚 Cours</span>
+    </div>
+  </div>
+  <div class="form-group">
+    <label class="form-label">Tarif</label>
+    <div class="price-row">
+      <input class="form-input" type="number" placeholder="Montant" style="width:50%;">
+      <select class="form-input" style="width:50%;">
+        <option>€ / heure</option>
+        <option>€ / session</option>
+        <option>€ / jour</option>
+        <option>Gratuit</option>
+        <option>Troc</option>
+      </select>
+    </div>
+  </div>
+  <div class="form-group">
+    <label class="form-label">Disponibilités</label>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <span class="cat-chip" onclick="this.classList.toggle('on')">🌅 Matin</span>
+      <span class="cat-chip" onclick="this.classList.toggle('on')">☀️ Midi</span>
+      <span class="cat-chip" onclick="this.classList.toggle('on')">🌆 Soir</span>
+      <span class="cat-chip" onclick="this.classList.toggle('on')">🏖️ Week-end</span>
+    </div>
+  </div>
+  <button class="submit-btn" onclick="submitService()">Publier mon service 🚀</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2600);
+}
+function switchTab(el, id) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('#tab-services, #tab-avis, #tab-info').forEach(s => s.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+}
+function openAddModal() {
+  document.getElementById('overlay').classList.add('show');
+  document.getElementById('addModal').classList.add('show');
+}
+function closeModal() {
+  document.getElementById('overlay').classList.remove('show');
+  document.getElementById('addModal').classList.remove('show');
+}
+function submitService() {
+  closeModal();
+  showToast('🎉 Service publié ! Tes voisins peuvent le voir.');
+}
+</script>
+</body>
+</html>
