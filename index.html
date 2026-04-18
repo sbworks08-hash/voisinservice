@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VoisinService — Entraide de quartier</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Instrument+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0F0F0D; --surface: #1A1A17; --border: #2E2E28;
+  --text: #F0EDE6; --muted: #7A7870; --accent: #E8692A; --accent2: #5BA67A;
+}
+body {
+  background: var(--bg); color: var(--text);
+  font-family: 'Instrument Sans', sans-serif;
+  min-height: 100vh; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 40px 24px; text-align: center;
+}
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background: radial-gradient(ellipse at 30% 20%, rgba(232,105,42,0.12) 0%, transparent 60%),
+              radial-gradient(ellipse at 70% 80%, rgba(91,166,122,0.08) 0%, transparent 50%);
+  pointer-events: none;
+}
+.logo {
+  font-family: 'Syne', sans-serif; font-size: 36px; font-weight: 800;
+  margin-bottom: 8px; position: relative;
+}
+.logo span { color: var(--accent); }
+.tagline { font-size: 15px; color: var(--muted); margin-bottom: 48px; line-height: 1.7; }
+
+.screens-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr);
+  gap: 12px; width: 100%; max-width: 380px; margin-bottom: 40px;
+  position: relative;
+}
+
+.screen-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 20px 16px;
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: 18px; text-decoration: none; color: var(--text);
+  transition: all 0.2s; cursor: pointer;
+}
+.screen-btn:hover { border-color: var(--accent); transform: translateY(-2px); background: #1F1F1C; }
+.screen-btn .icon { font-size: 28px; }
+.screen-btn .name { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; }
+.screen-btn .desc { font-size: 11px; color: var(--muted); }
+
+.screen-btn.featured {
+  grid-column: 1 / -1;
+  flex-direction: row; gap: 14px;
+  background: rgba(232,105,42,0.08); border-color: rgba(232,105,42,0.4);
+  padding: 20px 24px;
+}
+.screen-btn.featured .icon { font-size: 36px; }
+.screen-btn.featured .info { text-align: left; }
+.screen-btn.featured .name { font-size: 16px; }
+.screen-btn.featured .desc { font-size: 12px; }
+
+.badge {
+  display: inline-block; padding: 3px 10px; border-radius: 999px;
+  font-size: 10px; font-weight: 600; background: var(--accent); color: white;
+  margin-bottom: 4px;
+}
+
+.footer { font-size: 12px; color: var(--muted); line-height: 1.8; }
+.footer strong { color: var(--text); }
+</style>
+</head>
+<body>
+
+<div class="logo">Voisin<span>Service</span></div>
+<div class="tagline">Entraide locale · Vraie communauté de quartier 🏘️<br>Prototype — Clique sur un écran pour l'explorer</div>
+
+<div class="screens-grid">
+
+  <a class="screen-btn featured" href="voisinservice-home.html">
+    <div class="icon">🏠</div>
+    <div class="info">
+      <div class="badge">Commencer ici</div>
+      <div class="name">Accueil</div>
+      <div class="desc">Liste des services du quartier, recherche et filtres</div>
+    </div>
+  </a>
+
+  <a class="screen-btn" href="voisinservice-auth.html">
+    <div class="icon">🔐</div>
+    <div class="name">Connexion</div>
+    <div class="desc">Inscription en 3 étapes</div>
+  </a>
+
+  <a class="screen-btn" href="voisinservice-profil.html">
+    <div class="icon">👤</div>
+    <div class="name">Profil</div>
+    <div class="desc">Mes services & avis</div>
+  </a>
+
+  <a class="screen-btn" href="voisinservice-messages.html">
+    <div class="icon">💬</div>
+    <div class="name">Messages</div>
+    <div class="desc">Chat avec les voisins</div>
+  </a>
+
+  <a class="screen-btn" href="voisinservice-carte.html">
+    <div class="icon">🗺️</div>
+    <div class="name">Carte</div>
+    <div class="desc">Voisins autour de moi</div>
+  </a>
+
+  <a class="screen-btn" href="voisinservice-paiement.html">
+    <div class="icon">💳</div>
+    <div class="name">Paiement</div>
+    <div class="desc">Réserver & payer</div>
+  </a>
+
+  <a class="screen-btn" href="voisinservice-notifs.html">
+    <div class="icon">🔔</div>
+    <div class="name">Notifications</div>
+    <div class="desc">Demandes & alertes</div>
+  </a>
+
+</div>
+
+<div class="footer">
+  <strong>Prototype VoisinService</strong><br>
+  Créé avec Claude · Tous les écrans sont interactifs
+</div>
+
+</body>
+</html>
